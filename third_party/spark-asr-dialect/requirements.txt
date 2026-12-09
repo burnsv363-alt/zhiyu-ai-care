@@ -1,0 +1,31 @@
+# Spark ASR Dialect - 依赖列表
+
+# 核心框架
+torch>=2.0.0
+torchaudio>=2.0.0
+
+# 配置文件
+PyYAML>=6.0
+
+# 数据处理
+numpy>=1.21.0
+scipy>=1.7.0
+librosa>=0.9.0
+
+# 训练工具
+tensorboard>=2.10.0
+tqdm>=4.64.0
+
+# Web UI
+gradio>=4.0.0
+
+# 评估
+jiwer>=3.0.0  # WER/CER 计算
+
+# 音视频处理 (可选)
+soundfile>=0.12.0
+pydub>=0.25.0
+
+# 加速 (可选)
+onnx>=1.14.0
+onnxruntime>=1.15.0

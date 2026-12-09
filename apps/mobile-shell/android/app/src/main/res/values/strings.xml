@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">智语照护</string>
+    <string name="title_activity_main">智语照护</string>
+    <string name="package_name">com.zhiyu.care</string>
+    <string name="custom_url_scheme">com.zhiyu.care</string>
+</resources>

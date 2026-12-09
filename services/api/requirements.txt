@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+pydantic
+httpx
+pytest
+python-multipart
+ddgs>=9.0

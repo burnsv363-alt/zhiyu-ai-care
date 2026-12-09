@@ -1,0 +1,60 @@
+# Spark ASR Dialect 模型配置
+# 讯飞星火方言语音识别大模型 - 非自回归多方言ASR
+
+model:
+  # 方言数量 (9: 普通话 + 8种方言)
+  num_dialects: 9
+
+  # 编码器 (Dialect-Aware Conformer)
+  encoder:
+    type: dialect_conformer
+    input_dim: 80                  # Fbank 维度
+    subsample:
+      - kernel: 3
+        stride: 2
+        padding: 1
+      - kernel: 3
+        stride: 2
+        padding: 1
+    d_model: 256                   # 模型维度
+    d_ff: 1024                     # FFN 中间维度
+    num_blocks: 12                 # Conformer Block 数量
+    attention_heads: 4
+    dropout: 0.1
+    kernel_size: 15                # ConvModule 卷积核大小
+    use_daln: true                 # 启用方言自适应 LayerNorm
+
+  # 预测器 (CIF-based)
+  predictor:
+    type: cif
+    hidden_dim: 256
+    num_layers: 2
+    dropout: 0.1
+
+  # 采样器 (方言感知)
+  sampler:
+    type: spark_sampler
+
+  # 解码器 (双向)
+  decoder:
+    type: bidirectional_transformer
+    d_model: 256
+    d_ff: 1024
+    num_blocks: 6
+    attention_heads: 4
+    dropout: 0.1
+
+  # 词汇表
+  vocab_size: 5000                # 多方言词表 (含方言特有字)
+  blank_id: 0
+  sos_id: 1
+  eos_id: 2
+
+  # 非自回归 + 多任务参数
+  nar:
+    ce_weight: 1.0                # 主ASR损失权重
+    mae_weight: 1.0               # 长度预测损失权重
+    mwer_weight: 0.3              # 判别训练损失权重
+    dialect_weight: 0.3           # 方言分类损失权重
+    label_smoothing: 0.1          # 标签平滑
+    negative_samples: 4           # MWER 负采样数

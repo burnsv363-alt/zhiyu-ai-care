@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+# 提交前跑完整验收：类型 + 契约测试 + DDL。失败就退回改，别带着坏掉的主干提交。
+. "$(dirname -- "$0")/_/husky.sh" 2>/dev/null || true
+pnpm verify || {
+  echo ""
+  echo "✖ pnpm verify 没过，提交已拦下。修完再来，或用 git commit --no-verify 强行绕过（只在紧急时）。"
+  exit 1
+}

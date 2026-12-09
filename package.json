@@ -1,0 +1,36 @@
+{
+  "name": "zhiyu",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "pnpm --filter @zhiyu/web dev",
+    "dev:api": "node scripts/py.mjs -m uvicorn main:app --host 127.0.0.1 --port 8000",
+    "build": "pnpm --filter @zhiyu/web build",
+    "eval": "node scripts/py.mjs scripts/eval_qa.py",
+    "verify": "tsc -p tsconfig.shared.json && pnpm --filter @zhiyu/web exec tsc --noEmit && node tests/no-any.mjs && node scripts/py.mjs -m pytest tests -q",
+    "typecheck": "tsc -p tsconfig.shared.json && pnpm --filter @zhiyu/web exec tsc --noEmit",
+    "test": "node scripts/py.mjs -m pytest tests -q",
+    "prepare": "husky",
+    "dev:https": "node scripts/dev.mjs --https",
+    "android:sync": "pnpm --filter @zhiyu/mobile-shell sync",
+    "android:open": "pnpm --filter @zhiyu/mobile-shell open",
+    "android:run": "pnpm --filter @zhiyu/mobile-shell run",
+    "shots": "node scripts/shots.mjs",
+    "shots:diff": "node scripts/shots_diff.mjs",
+    "a11y": "node scripts/a11y_contrast.mjs"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.65.1",
+    "pngjs": "^7.0.0",
+    "qrcode-terminal": "^0.12.0",
+    "selfsigned": "^5.5.0",
+    "typescript": "^5.9.3"
+  }
+}

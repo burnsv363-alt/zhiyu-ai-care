@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1 · 起服务（web + api）",
+      "detail": "node scripts/dev.mjs：3000 web / 8000 api；Ctrl+C 一起停",
+      "type": "shell",
+      "command": "node scripts/dev.mjs",
+      "options": { "cwd": "${workspaceFolder}", "env": { "PYTHONIOENCODING": "utf-8" } },
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "2 · 全量校验（verify）",
+      "detail": "shared tsc + web tsc + no-any + pytest（先起过一次 dev 生成 .next/types）",
+      "type": "shell",
+      "command": "pnpm verify",
+      "options": { "cwd": "${workspaceFolder}", "env": { "PYTHONIOENCODING": "utf-8" } },
+      "group": "test",
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
+      "label": "3 · 生产构建（先停 dev）",
+      "detail": "pnpm build 与 dev 同时跑会写坏 .next，先 Ctrl+C 停掉任务 1",
+      "type": "shell",
+      "command": "pnpm build",
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    }
+  ]
+}

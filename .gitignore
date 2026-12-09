@@ -1,0 +1,60 @@
+node_modules/
+.next/
+.next-e2e/
+.next-fiction/
+.env
+.env.local
+.venv/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.marker.json
+# JWT RS256 密钥（本地首次启动自动生成，私钥绝不入库）
+data/keys/
+data/audio/
+data/training/
+*.log
+.DS_Store
+__pycache__/
+*.tsbuildinfo
+temp/
+models/wheels/
+models/sherpa/
+models/sherpa-ft/
+models/embed/
+# faster-whisper 权重（small 461MB / base 138MB / tiny 72MB），体积过大不入库，见 docs/协作开发-交接指南.md
+models/hf/
+.qoder-credits/
+.pytest_cache/
+.agent/
+.cache/
+.slidep/
+
+# 本地交付包、演示站点与临时草稿目录（不入主仓库）
+dist/
+gh-pages-site/
+projects/
+智语AI暖伴-产品介绍/
+services/api/_probe_personal.py
+apps/mobile-shell/android/build/
+apps/mobile-shell/android/app/build/
+apps/mobile-shell/android/.gradle/
+
+# 归档：代码参考入 git（重命名历史），数据/备份/测试残留不入
+_archive/db/
+_archive/data/
+_archive/backups/
+_archive/test-artifacts/
+pytest-of-*/
+
+# 真机 HTTPS 自签证书（本地生成，不入库）
+certs/
+
+# 截图对比的运行时产物（基线可随时 cp -r docs/_ui/shots docs/_ui/shots-base 重建）
+docs/_ui/shots-base/
+docs/_ui/shots-diff/
+tmp*/
+.workbuddy/
+
+# 备份快照（含数据库副本，不入库）
+snapshots/
