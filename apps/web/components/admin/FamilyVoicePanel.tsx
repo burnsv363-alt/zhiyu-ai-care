@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api, errText, type FamilyVoice, type VoiceStatus } from "../../lib/api";
-import { speakForPerson, stopAllSpeech } from "../../lib/tts";
+import { setTtsEngineReady, speakForPerson, stopAllSpeech } from "../../lib/tts";
 import { ConfirmDialog, StatusBadge } from "../ui";
 
 const RELATION_PRESET = ["女儿", "儿子", "孙女", "孙子", "老伴"] as const;
@@ -33,6 +33,7 @@ export default function FamilyVoicePanel({ personId }: { personId: string }) {
       ]);
       setVoices(listRes.voices);
       setStatus(stRes);
+      if (stRes) setTtsEngineReady(Boolean(stRes.tts_available));
     } catch (e) {
       setErr(errText(e));
     }
@@ -106,11 +107,12 @@ export default function FamilyVoicePanel({ personId }: { personId: string }) {
       "您好，天凉了记得多喝口温水，慢慢歇一会儿，不着急。",
       {
         voiceId: v.id,
+        forceTryFamily: true,
         onEnd: () => setPlayingId(null),
       },
     );
-    if (mode === "browser") {
-      setMsg("本地 Audio8-TTS 未就绪，已自动回退浏览器系统朗读试听");
+    if (mode !== "family") {
+      setMsg("本地 Audio8-TTS 未就绪，已自动回退系统语音试听");
     }
   }
 

@@ -6,7 +6,7 @@ import { Toast } from "antd-mobile";
 import {
   api, errText, isApiError, type CaseRow, type FamilyVoice, type IntentMatch, type VoiceMeta,
 } from "../../lib/api";
-import { speakForPerson, stopAllSpeech } from "../../lib/tts";
+import { setTtsEngineReady, speakForPerson, stopAllSpeech } from "../../lib/tts";
 import { QUICK_TAGS } from "../../lib/mobile";
 import { usePersons } from "../../lib/usePersons";
 import ElderPicker from "./ElderPicker";
@@ -120,6 +120,11 @@ export default function MobileWorkbench() {
   useEffect(() => {
     if (!personId) { setToday([]); setFamilyVoice(null); return; }
     let alive = true;
+    api.voiceStatus()
+      .then((st) => {
+        if (alive) setTtsEngineReady(Boolean(st.tts_available));
+      })
+      .catch(() => { if (alive) setTtsEngineReady(false); });
     api.familyVoices(personId)
       .then((res) => {
         if (!alive) return;
@@ -168,6 +173,7 @@ export default function MobileWorkbench() {
       if (autoSpeakRef.current && typeof window !== "undefined") {
         void speakForPerson(personId, [r.reply, ...r.actions.slice(0, 2)].join("。"), {
           voiceId: familyVoice?.id,
+          preferFamilyVoice: r.risk !== "L1" && Boolean(familyVoice),
         });
       }
     } catch (e) {
@@ -312,7 +318,7 @@ export default function MobileWorkbench() {
               onSpeak={(text, preferFamily = true) => {
                 void speakForPerson(personId, text, {
                   voiceId: familyVoice?.id,
-                  preferFamilyVoice: preferFamily,
+                  preferFamilyVoice: preferFamily && Boolean(familyVoice),
                   onStart: (mode, label) => {
                     if (mode === "family") {
                       Toast.show({ content: `正在用「${label || familyVoice?.relation_label || "亲情"}」音色播报` });

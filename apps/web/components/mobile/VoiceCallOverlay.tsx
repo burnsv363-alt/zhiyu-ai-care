@@ -124,8 +124,7 @@ export default function VoiceCallOverlay({
       return;
     }
     const text = [ans.reply, ...ans.actions.slice(0, 2)].join("。");
-    const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
-    if (!synth || !text) {
+    if (!text) {
       resumeListening("已回复，继续说或点挂断保存记录");
       return;
     }

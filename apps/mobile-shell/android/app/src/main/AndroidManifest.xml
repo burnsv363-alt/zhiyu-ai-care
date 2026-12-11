@@ -43,4 +43,11 @@
     <!-- 护士台上按住说话要调麦克风：WebView 里 getUserMedia 需要 App 层先声明，否则一路拒绝 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!-- Android 11+ 查询系统自带中文语音播报引擎必须声明 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 </manifest>
