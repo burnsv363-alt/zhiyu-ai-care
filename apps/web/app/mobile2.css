@@ -60,6 +60,9 @@
 @media (max-width: 430px) {
   .m2-shell { width: 100vw; height: 100dvh; margin: 0; border-radius: 0; border: 0; box-shadow: none; }
   .m2-tabbar { padding-bottom: env(safe-area-inset-bottom); }
+  /* 刘海屏与沉浸式状态栏：顶栏不再压到系统时间与信号图标下面 */
+  .m2-content { padding-top: calc(10px + env(safe-area-inset-top)); padding-left: 12px; padding-right: 12px; }
+  .m2-header .m2-icon-btn { width: 36px; height: 36px; }
 }
 @media (min-width: 431px) {
   /* 桌面预览下将 antd-mobile Popup 容器严丝合缝裁剪进手机外壳内，弹窗始终贴合手机底部而非电脑屏幕底边 */
@@ -613,7 +616,9 @@ html { caret-color: var(--m-primary); }
 .m2-content:has(.m2-chatpage) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 6px; }
 .m2-chatpage { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
 .m2-chatpage > * { flex: none; }
-.m2-chatpage .m2-flow { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.m2-chatpage .m2-flow { flex: 1 1 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+/* 对话流内的卡片不参与 flex 收缩：否则欢迎卡和长消息会被压扁裁切，滚动条永远出不来 */
+.m2-chatpage .m2-flow > * { flex-shrink: 0; }
 .m2-chatpage .m2-chat { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0 8px; }
 .m2-chatpage .m2-composer {
   flex: none; position: sticky; bottom: 0; z-index: 6; background: var(--m-bg);

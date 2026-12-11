@@ -23,6 +23,8 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: true,
+    // Android 15 强制沉浸式：让 WebView 自动避开状态栏与底部手势条，顶栏不再被系统图标遮挡
+    adjustMarginsForEdgeToEdge: "force",
   },
 };
 
