@@ -6,10 +6,11 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * 壳本身不打包前端产物：走 server.url 直接加载正在跑的护理员端，
  * 这样改了网页不用重新装 APK（演示现场省事）。
  *
- * 地址优先取环境变量 ZHIYU_APP_URL，其次用局域网 IP + http（3000 端口）。
- * 用 http 就必须开 cleartext（见 android/app/src/main/AndroidManifest.xml）。
+ * 默认直连阿里云公网 HTTPS 3001 端口，配合内置私有根 CA 实现免证书警告录麦。
+ * 本地局域网联调时可通过环境变量 ZHIYU_APP_URL 临时覆盖。
  */
-const url = process.env.ZHIYU_APP_URL || "http://10.64.141.1:3000/m/staff";
+const url = process.env.ZHIYU_APP_URL || "https://60.205.252.219:3001/m/staff";
+const isHttps = url.startsWith("https://");
 
 const config: CapacitorConfig = {
   appId: "com.zhiyu.care",
@@ -18,7 +19,7 @@ const config: CapacitorConfig = {
   server: {
     url,
     cleartext: true,
-    androidScheme: "http",
+    androidScheme: isHttps ? "https" : "http",
   },
   android: {
     allowMixedContent: true,

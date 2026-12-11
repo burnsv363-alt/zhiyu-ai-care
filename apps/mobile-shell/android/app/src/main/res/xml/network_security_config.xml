@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Android domain-config 不支持裸 IP，因此通过 base-config 信任系统证书与机构私有根 CA -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/zhiyu_ca" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

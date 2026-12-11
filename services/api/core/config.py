@@ -6,9 +6,13 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def db_path() -> Path:
-    raw = os.environ.get("DB_URL", "")
+    raw = os.environ.get("DB_URL", "").strip()
     if raw.startswith("sqlite:///"):
-        return Path(raw.replace("sqlite:///", ""))
+        target = raw[len("sqlite:///"):]
+        if target == ":memory:":
+            return Path(target)
+        p = Path(target)
+        return p if p.is_absolute() else (ROOT / p)
     return ROOT / "data" / "zhiyu.db"
 
 

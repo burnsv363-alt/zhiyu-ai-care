@@ -1,7 +1,21 @@
-# 安卓壳：用 Android Studio 打开就能跑（apps/mobile-shell）
+# 安卓壳：云端免安装打包（GitHub Actions）与本地构建（apps/mobile-shell）
 
 护理员端本来就是网页（/m/staff）。要装到安卓手机上，用 Capacitor 包一层 WebView 最省事：
-壳里不放前端产物，直接加载正在跑的网页 —— 演示当天改了界面也不用重新装 APK。
+壳里不放前端产物，直接加载正在跑的网页 —— 改了网页端并更新服务器后，不用重新装 APK。
+
+默认地址已指向阿里云在线 HTTPS 入口：`https://60.205.252.219:3001/m/staff`，并配置了安卓官方 `network_security_config.xml` 信任机构私有根 CA，安装后**无需点证书警告即可直接调用麦克风**。
+
+## 零、最省事方式：GitHub Actions 免费云端打 APK（无需装 Android Studio）
+
+1. 在阿里云服务器生成机构私有根 CA 与服务器证书：
+   ```bash
+   bash /opt/zhiyu/scripts/setup_ecs_ca.sh 60.205.252.219
+   ```
+2. 将终端输出的**公开根证书**（`BEGIN CERTIFICATE` 到 `END CERTIFICATE`，切勿复制私钥）保存为本地文件：
+   `apps/mobile-shell/android/app/src/main/res/raw/zhiyu_ca.crt`
+3. 提交并推送到 GitHub `main` 分支后，在 GitHub 仓库的 **Actions → Build Android APK** 点击 **Run workflow**（或推送 `v2.0.0` 标签）。
+4. 约 3 分钟后自动编译完成，并发布到 GitHub Releases：
+   https://github.com/burnsv363-alt/zhiyu-ai-care/releases/latest （文件 `zhiyu-ai-care-android.apk`）。
 
 ## 一、现在有什么
 
@@ -56,9 +70,9 @@ Capacitor 版本：cli / core / android 均 7.6.10；compileSdk 35、minSdk 23�
 ## 四、壳的行为，别踩这几个坑
 
 - 壳加载的是**实时网页**：前端改动刷新即生效，不用重装 APK。
-- 断网/服务没起 = 白屏。这台机器上白屏先查两件事：3000 是否在跑、地址里的 IP 是否还是当前 IP（换 Wi-Fi 会变）。
+- 断网/服务没起 = 白屏。白屏先确认阿里云 3001 端口或局域网服务在线。
 - 第一次点「按住说话」会弹麦克风权限，选允许；点过拒绝要去 设置 → 应用 → 智语照护 → 权限 里手动开。
-- http 必须开 cleartext（已开）。若换成 https 影子端口 3001，自签证书会被 WebView 拦，不建议现场用。
+- 使用 `https://60.205.252.219:3001/m/staff` 时依赖内置在 `res/raw/zhiyu_ca.crt` 的机构私有根 CA；若服务器重签了新 CA，需替换该公开证书并重打一次 APK。
 
 ## 五、没有 Android Studio 也能用（PWA）
 
