@@ -25,8 +25,7 @@ systemctl restart zhiyu-voice zhiyu-api zhiyu-web
 nginx -t
 systemctl reload nginx
 
-echo "[5/5] 健康检查..."
-sleep 2
+echo "[5/5] 健康检查 (最多等待 20 秒)..."
 for item in \
   "http3000|http://127.0.0.1:3000/" \
   "https3001|https://127.0.0.1:3001/" \
@@ -35,6 +34,13 @@ for item in \
 do
   name="${item%%|*}"
   url="${item#*|}"
-  code="$(curl -sk -o /dev/null -w '%{http_code}' "$url" || echo 000)"
+  code="000"
+  for _ in $(seq 1 20); do
+    code="$(curl -sk --max-time 2 -o /dev/null -w '%{http_code}' "$url" || true)"
+    if [[ "$code" == "200" ]]; then
+      break
+    fi
+    sleep 1
+  done
   echo "  ${name}: ${code}"
 done
