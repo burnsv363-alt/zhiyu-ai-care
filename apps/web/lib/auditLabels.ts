@@ -18,6 +18,8 @@ const ACTION_LABEL: Record<string, string> = {
   kb_review_retired: "废弃知识库文档", kb_review_rejected: "驳回知识库文档",
   elder_voice_refused: "拒录老人语音（闸未放行）", elder_voice_transcribe: "老人语音转写",
   voice_transcribe: "语音转写", voice_llm_polish: "语音方言顺句",
+  family_voice_register: "登记亲情音色", family_voice_withdraw: "撤回亲情音色",
+  family_voice_speak: "亲情音色播报",
   chat_ask: "工作台对话", qa_tool: "问答工具调用",
 };
 

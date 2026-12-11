@@ -12,6 +12,8 @@ data/*.marker.json
 # JWT RS256 密钥（本地首次启动自动生成，私钥绝不入库）
 data/keys/
 data/audio/
+data/family_voices/
+data/tts_cache/
 data/training/
 *.log
 .DS_Store
@@ -22,6 +24,7 @@ models/wheels/
 models/sherpa/
 models/sherpa-ft/
 models/embed/
+models/Audio8-TTS-Realistic-Air/
 # faster-whisper 权重（small 461MB / base 138MB / tiny 72MB），体积过大不入库，见 docs/协作开发-交接指南.md
 models/hf/
 .qoder-credits/

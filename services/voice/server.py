@@ -1,5 +1,5 @@
 """S5 本地语音引擎服务：零新增依赖（stdlib http.server），只绑 127.0.0.1。
-唯一调用方是本机 API（登录闸在 API 侧）；音频只在内存处理，不落盘、不出院。
+唯一调用方是本机 API（登录闸在 API 侧）；音频只在院内处理，不出院。
 跑法：cd services && python -m voice.server   （pnpm dev 自动拉起，端口 VOICE_PORT 默认 8010）"""
 from __future__ import annotations
 
@@ -11,9 +11,11 @@ import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .asr.whisper import WhisperAdapter
+from .tts import make_tts_adapter
 from .vad import expand_segments, get_vad
 
 MAX_AUDIO_BYTES = 4 * 1024 * 1024
+MAX_JSON_BYTES = 64 * 1024
 MAX_SECONDS = 90
 SR = 16000
 
@@ -32,7 +34,9 @@ def _make_adapter():
 ADAPTER = _make_adapter()
 FALLBACK_NOTE = ""
 VAD = get_vad()
+TTS = make_tts_adapter()
 _BUSY = threading.Lock()
+_TTS_BUSY = threading.Lock()
 
 
 def _preload():
@@ -100,21 +104,58 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _wav(self, wav_bytes: bytes, latency_ms: int, cache_hit: bool) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Length", str(len(wav_bytes)))
+        self.send_header("X-TTS-Latency-Ms", str(latency_ms))
+        self.send_header("X-TTS-Cache-Hit", "1" if cache_hit else "0")
+        self.end_headers()
+        self.wfile.write(wav_bytes)
+
+    def _read_json(self) -> dict | None:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        if length <= 0 or length > MAX_JSON_BYTES:
+            self._json(400, {"ok": False, "error": "请求体为空或超过大小上限"})
+            return None
+        try:
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            self._json(400, {"ok": False, "error": "请求 JSON 格式错误"})
+            return None
+
     def do_GET(self):  # noqa: N802
         if self.path == "/health":
-            self._json(200, {"ok": True, "service": "zhiyu-voice", "engine": ADAPTER.name,
-                             "model": ADAPTER.model_name, "vad": VAD.name,
-                             "device": getattr(ADAPTER, "device", "cpu"),
-                             "loaded": getattr(ADAPTER, "_m", None) is not None or getattr(ADAPTER, "_rec", None) is not None,
-                             "fell_back_to_cpu": getattr(ADAPTER, "fell_back_to_cpu", False),
-                             "fallback_note": FALLBACK_NOTE})
+            tts_info = TTS.status()
+            self._json(200, {
+                "ok": True,
+                "service": "zhiyu-voice",
+                "engine": ADAPTER.name,
+                "model": ADAPTER.model_name,
+                "vad": VAD.name,
+                "device": getattr(ADAPTER, "device", "cpu"),
+                "loaded": getattr(ADAPTER, "_m", None) is not None or getattr(ADAPTER, "_rec", None) is not None,
+                "fell_back_to_cpu": getattr(ADAPTER, "fell_back_to_cpu", False),
+                "fallback_note": FALLBACK_NOTE,
+                **tts_info,
+            })
         else:
             self._json(404, {"ok": False, "error": "not_found"})
 
     def do_POST(self):  # noqa: N802
-        if self.path != "/transcribe":
+        if self.path == "/transcribe":
+            self._handle_transcribe()
+        elif self.path == "/speak":
+            self._handle_speak()
+        elif self.path == "/tts-cache/clear":
+            self._handle_clear_cache()
+        else:
             self._json(404, {"ok": False, "error": "not_found"})
-            return
+
+    def _handle_transcribe(self) -> None:
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
@@ -133,6 +174,49 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._json(200, result)
 
+    def _handle_speak(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        tts_info = TTS.status()
+        if not tts_info["tts_available"]:
+            self._json(503, {"ok": False, "error": tts_info["tts_reason"] or "本地亲情音色引擎未启用"})
+            return
+        text = str(payload.get("text") or "").strip()
+        ref_audio_path = str(payload.get("ref_audio_path") or "").strip()
+        ref_text = str(payload.get("ref_text") or "").strip()
+        cache_prefix = str(payload.get("cache_prefix") or "").strip()
+        if not _TTS_BUSY.acquire(timeout=float(os.environ.get("TTS_QUEUE_WAIT", "30"))):
+            self._json(503, {"ok": False, "error": "亲情音色合成排队中，请稍候再试"})
+            return
+        try:
+            wav_bytes, latency_ms, cache_hit = TTS.synthesize(
+                text=text,
+                ref_audio_path=ref_audio_path,
+                ref_text=ref_text,
+                cache_prefix=cache_prefix,
+            )
+        except ValueError as e:
+            self._json(400, {"ok": False, "error": str(e)})
+            return
+        except RuntimeError as e:
+            self._json(503, {"ok": False, "error": str(e)})
+            return
+        except Exception:  # noqa: BLE001
+            self._json(500, {"ok": False, "error": "亲情音色合成失败，已回退系统播报"})
+            return
+        finally:
+            _TTS_BUSY.release()
+        self._wav(wav_bytes, latency_ms, cache_hit)
+
+    def _handle_clear_cache(self) -> None:
+        payload = self._read_json()
+        if payload is None:
+            return
+        prefix = str(payload.get("prefix") or "").strip()
+        removed = TTS.clear_cache(prefix)
+        self._json(200, {"ok": True, "removed": removed})
+
     def log_message(self, fmt, *args):  # 精简访问日志
         print(f"[voice] {self.address_string()} {fmt % args}", flush=True)
 
@@ -143,7 +227,12 @@ def main() -> None:
     threading.Thread(target=_preload, daemon=True, name="asr-preload").start()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.daemon_threads = True
-    print(f"[voice] 本地语音引擎就绪 http://127.0.0.1:{port}（model={ADAPTER.model_name} vad={VAD.name}，首次识别时加载模型）", flush=True)
+    tts_info = TTS.status()
+    print(
+        f"[voice] 本地语音引擎就绪 http://127.0.0.1:{port}（asr={ADAPTER.model_name} vad={VAD.name} "
+        f"tts={tts_info['tts_engine']}:{tts_info['tts_model']}）",
+        flush=True,
+    )
     server.serve_forever()
 
 

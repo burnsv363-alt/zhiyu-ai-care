@@ -205,7 +205,7 @@ class TestKbCategoryReject:
         conn.commit()
         fresh = db.migrate(conn)
         assert fresh == ["0005_ux_batch", "0006_ux2_governance", "0007_admin_upgrade",
-                         "0008_qa_trace"]
+                         "0008_qa_trace", "0009_family_voice"]
         row = conn.execute("SELECT * FROM kb_document WHERE id='kd-old'").fetchone()
         assert row["status"] == "confirmed" and row["chunk_n"] == 3
         assert row["category"] == "其他" and row["review_note"] == ""

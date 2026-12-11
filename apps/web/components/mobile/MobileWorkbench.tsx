@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Toast } from "antd-mobile";
 import {
-  api, errText, isApiError, type CaseRow, type IntentMatch, type VoiceMeta,
+  api, errText, isApiError, type CaseRow, type FamilyVoice, type IntentMatch, type VoiceMeta,
 } from "../../lib/api";
+import { speakForPerson, stopAllSpeech } from "../../lib/tts";
 import { QUICK_TAGS } from "../../lib/mobile";
 import { usePersons } from "../../lib/usePersons";
 import ElderPicker from "./ElderPicker";
@@ -35,22 +36,9 @@ function uid() {
 
 const AUTO_SPEAK_KEY = "zhiyu.workbench.autoSpeak.v1";
 
-/** 停止当前正在播放或排队的浏览器朗读。 */
+/** 停止当前正在播放的亲情音色或浏览器朗读。 */
 function stopSpeak() {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
-}
-
-/** 用手机自带语音念出来：老人看不清屏幕，护理员腾不出手时用。 */
-function speak(text: string) {
-  const synth = typeof window === "undefined" ? null : window.speechSynthesis;
-  if (!synth || !text) return;
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "zh-CN";
-  u.rate = 0.95;
-  synth.speak(u);
+  stopAllSpeech();
 }
 
 /** 递一句话给下面那张卡片用：不喊人、不弹窗，滚到能看到的地方。 */
@@ -114,6 +102,7 @@ export default function MobileWorkbench() {
   const lock = useRef(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const [today, setToday] = useState<Array<{ ts: string; label: string; text: string; href?: string }>>([]);
+  const [familyVoice, setFamilyVoice] = useState<FamilyVoice | null>(null);
 
   const person = persons.find((p) => p.id === personId) ?? null;
   /** 称呼与代词按档案性别走，别把李师傅叫成"她"。 */
@@ -129,8 +118,15 @@ export default function MobileWorkbench() {
   }, [turns, busy]);
 
   useEffect(() => {
-    if (!personId) { setToday([]); return; }
+    if (!personId) { setToday([]); setFamilyVoice(null); return; }
     let alive = true;
+    api.familyVoices(personId)
+      .then((res) => {
+        if (!alive) return;
+        const active = res.voices.find((v) => v.consent_status === "given" && v.has_audio) ?? null;
+        setFamilyVoice(active);
+      })
+      .catch(() => { if (alive) setFamilyVoice(null); });
     Promise.all([api.events(personId), api.handover(personId), api.intentCases(personId)])
       .then(([ev, ho, cs]) => {
         if (!alive) return;
@@ -170,7 +166,9 @@ export default function MobileWorkbench() {
       const r = await api.chatAsk({ person_id: personId, text: q, context });
       setTurns((old) => old.map((t) => (t.id === id ? { ...t, answer: r } : t)));
       if (autoSpeakRef.current && typeof window !== "undefined") {
-        speak([r.reply, ...r.actions.slice(0, 2)].join("。"));
+        void speakForPerson(personId, [r.reply, ...r.actions.slice(0, 2)].join("。"), {
+          voiceId: familyVoice?.id,
+        });
       }
     } catch (e) {
       const msg = errText(e);
@@ -309,8 +307,19 @@ export default function MobileWorkbench() {
               turns={turns}
               draftCase={draftCase}
               onNavigate={(href) => router.push(href)}
+              familyVoice={familyVoice}
               onSend={(text, src, meta) => void send(text, src, meta)}
-              onSpeak={speak}
+              onSpeak={(text, preferFamily = true) => {
+                void speakForPerson(personId, text, {
+                  voiceId: familyVoice?.id,
+                  preferFamilyVoice: preferFamily,
+                  onStart: (mode, label) => {
+                    if (mode === "family") {
+                      Toast.show({ content: `正在用「${label || familyVoice?.relation_label || "亲情"}」音色播报` });
+                    }
+                  },
+                });
+              }}
               onOpenFeedback={(t) => void openFeedback(t)}
               onConfirmDraft={(ok) => void confirmDraft(ok)}
             />

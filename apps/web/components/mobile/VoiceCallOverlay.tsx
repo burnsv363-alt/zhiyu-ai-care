@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Toast } from "antd-mobile";
 import { api, errText, isApiError, type ChatAnswer, type Person, type VoiceMeta } from "../../lib/api";
 import { ContinuousVoiceListener, micErrorText } from "../../lib/voice";
+import { speakForPerson, stopAllSpeech } from "../../lib/tts";
 import { displayName } from "../../lib/mobile";
 import { BrandLogo, IconCheck, IconMic, IconPhoneOff, IconSpeaker, IconSpeakerOff, IconWarn } from "../Icon";
 import { ElderAvatar } from "../ui";
@@ -85,9 +86,7 @@ export default function VoiceCallOverlay({
       window.clearTimeout(speakTimerRef.current);
       speakTimerRef.current = null;
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllSpeech();
   }
 
   function releaseHardware() {
@@ -149,12 +148,16 @@ export default function VoiceCallOverlay({
       }, 260);
     };
 
-    const u = new SpeechSynthesisUtterance(text.slice(0, 260));
-    u.lang = "zh-CN";
-    u.rate = ans.risk === "L1" ? 1.04 : 0.98;
-    u.onend = finish;
-    u.onerror = finish;
-    synth.speak(u);
+    void speakForPerson(person.id, text.slice(0, 260), {
+      rate: ans.risk === "L1" ? 1.04 : 0.98,
+      preferFamilyVoice: ans.risk !== "L1",
+      onStart: (mode, label) => {
+        if (mode === "family" && activeRef.current && phaseRef.current === "speaking") {
+          setHint(`正在用「${label || "亲情"}」音色播报 · 点圆球可随时打断`);
+        }
+      },
+      onEnd: finish,
+    });
 
     const maxMs = Math.min(28000, Math.max(4500, text.length * 360));
     speakTimerRef.current = window.setTimeout(finish, maxMs);

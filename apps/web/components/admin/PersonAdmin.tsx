@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errText, type Person, type PersonContact } from "../../lib/api";
 import { IconClose } from "../Icon";
 import { ConfirmDialog, StatusBadge } from "../ui";
+import FamilyVoicePanel from "./FamilyVoicePanel";
 
 const HISTORY_PRESET = ["高血压", "糖尿病", "阿尔茨海默症", "冠心病", "脑卒中后遗症",
   "慢阻肺", "骨质疏松", "帕金森", "抑郁", "其他"] as const;
@@ -316,6 +317,7 @@ export default function PersonAdmin({ person, onDone, onCancel }: {
       </Group>
 
       {editing && person && <Contacts personId={person.id} />}
+      {editing && person && <FamilyVoicePanel personId={person.id} />}
 
       {err && <p className="err-line" role="alert">{err}</p>}
       <div className="row" style={{ marginTop: 14 }}>

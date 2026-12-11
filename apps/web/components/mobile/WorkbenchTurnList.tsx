@@ -1,6 +1,6 @@
 "use client";
 
-import type { CaseRow, ChatAnswer, Person, VoiceMeta } from "../../lib/api";
+import type { CaseRow, ChatAnswer, FamilyVoice, Person, VoiceMeta } from "../../lib/api";
 import { displayName } from "../../lib/mobile";
 import { ElderAvatar } from "../ui";
 import { IllustWelcomeWave } from "../ui/Illustrations";
@@ -44,12 +44,29 @@ function glanceTags(p: Person | null): Array<{ label: string; tone?: "warn" | "r
 }
 
 /** 护理员工作台对话流：欢迎卡 + 每一轮原话/答复卡 + 案例库草稿确认卡。 */
+/** 暖心陪伴快捷安抚语：严格避开虚假承诺与医疗指令，供护理员一键以亲情音色播报。 */
+const COMFORT_SCRIPTS: ReadonlyArray<{ title: string; text: (name: string) => string }> = [
+  {
+    title: "想家安抚",
+    text: (name) => `${name}，别着急，家里人都挂念着您，您先安心歇一会儿，有事随时跟身边护理员说。`,
+  },
+  {
+    title: "提醒喝温水",
+    text: (name) => `${name}，天凉了记得小口喝点温水，慢慢喝，暖暖身子。`,
+  },
+  {
+    title: "睡前安心",
+    text: (name) => `${name}，夜里放心睡个好觉，屋里暖和着呢，明天醒来精神满满的。`,
+  },
+];
+
 export default function WorkbenchTurnList({
   person,
   pr,
   today,
   turns,
   draftCase,
+  familyVoice,
   onNavigate,
   onSend,
   onSpeak,
@@ -61,9 +78,10 @@ export default function WorkbenchTurnList({
   today: Array<{ ts: string; label: string; text: string; href?: string }>;
   turns: WorkbenchTurn[];
   draftCase: CaseRow | null;
+  familyVoice: FamilyVoice | null;
   onNavigate: (href: string) => void;
   onSend: (text: string, src: WorkbenchSrc, meta?: VoiceMeta) => void;
-  onSpeak: (text: string) => void;
+  onSpeak: (text: string, preferFamily?: boolean) => void;
   onOpenFeedback: (turn: WorkbenchTurn) => void;
   onConfirmDraft: (ok: boolean) => void;
 }) {
@@ -114,6 +132,26 @@ export default function WorkbenchTurnList({
               ))}
             </>
           )}
+          {person && (
+            <>
+              <div className="m2-label">
+                暖心陪伴 · 一键安抚播报{familyVoice ? `（优先「${familyVoice.relation_label}」亲情音色）` : "（系统朗读）"}
+              </div>
+              <div className="m2-examples">
+                {COMFORT_SCRIPTS.map((item) => (
+                  <button
+                    key={item.title}
+                    type="button"
+                    className="m2-example"
+                    onClick={() => onSpeak(item.text(displayName(person)))}
+                  >
+                    <span>{item.title}</span>
+                    <IconSpeaker size={15} />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <div className="m2-label">没想好怎么开口？点一句试试</div>
           <div className="m2-examples">
             {["我不想吃饭", "我想回家", "被子太薄，冷", "扶我起来坐会儿"].map((x) => (
@@ -154,9 +192,18 @@ export default function WorkbenchTurnList({
                 <div className="m2-basis">依据：{t.answer.basis.map((b) => b.text).join("｜")}</div>
               )}
               <div className="m2-turn-tools">
-                <button type="button" onClick={() => onSpeak([t.answer!.reply, ...t.answer!.actions].join("。"))}>
+                <button
+                  type="button"
+                  onClick={() => onSpeak([t.answer!.reply, ...t.answer!.actions].join("。"), t.answer!.risk !== "L1")}
+                >
                   <IconSpeaker size={15} />
-                  <span>念给{pr}听</span>
+                  <span>
+                    {t.answer.risk === "L1"
+                      ? "立即朗读处置"
+                      : familyVoice
+                        ? `用${familyVoice.relation_label}声音念`
+                        : `念给${pr}听`}
+                  </span>
                 </button>
                 <button type="button" onClick={() => onOpenFeedback(t)}>
                   <IconCheck size={15} />

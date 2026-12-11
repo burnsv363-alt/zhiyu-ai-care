@@ -379,9 +379,29 @@ export interface VoiceStatus {
   engine?: string;
   model?: string;
   vad?: string;
+  tts_available?: boolean;
+  tts_engine?: string;
+  tts_model?: string;
+  tts_reason?: string;
   reason?: string;
   fallback_note?: string;
   note: string;
+}
+
+export interface FamilyVoice {
+  id: string;
+  person_id: string;
+  relation_label: string;
+  speaker_name: string;
+  ref_text: string;
+  consent_status: "given" | "withdrawn";
+  consented_by: string;
+  consented_at: string;
+  note: string;
+  has_audio: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface VoiceTranscript {
@@ -732,6 +752,42 @@ export const api = {
   },
   voicePolish: (text: string, hotwords?: string[]) =>
     req<VoicePolishResult>("/api/voice/polish", "POST", { text, hotwords }),
+  familyVoices: (personId: string) =>
+    req<{ person_id: string; voices: FamilyVoice[] }>(`/api/voice/family/${personId}`, "GET"),
+  uploadFamilyVoice: async (personId: string, fd: FormData): Promise<{ ok: boolean; voice: FamilyVoice }> => {
+    const res = await fetch(BASE + `/api/voice/family/${personId}`, {
+      method: "POST", credentials: "include", cache: "no-store", body: fd,
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; voice?: FamilyVoice; error?: string };
+    if (!res.ok || !data.voice) throw new ApiError(data.error ?? "登记亲情音色失败 " + res.status, res.status);
+    return { ok: true, voice: data.voice };
+  },
+  withdrawFamilyVoice: (personId: string, voiceId: string) =>
+    req<{ ok: boolean; voice_id: string; consent_status: "withdrawn" }>(
+      `/api/voice/family/${personId}/${voiceId}/withdraw`,
+      "POST",
+    ),
+  voiceSpeak: async (body: { person_id: string; text: string; voice_id?: string }): Promise<{ blob: Blob; label: string }> => {
+    const res = await fetch(BASE + "/api/voice/speak", {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new ApiError(data.error ?? "亲情音色播报失败 " + res.status, res.status);
+    }
+    const rawLabel = res.headers.get("X-Family-Voice-Label") ?? "";
+    let label = "";
+    try {
+      label = rawLabel ? decodeURIComponent(rawLabel) : "";
+    } catch {
+      label = rawLabel;
+    }
+    return { blob: await res.blob(), label };
+  },
   qaMeta: () => req<QaMeta>("/api/qa/meta", "GET"),
   qaAsk: (question: string, history?: Array<{ question: string; answer: string }>, personId?: string | null,
           reference?: string | null) =>
