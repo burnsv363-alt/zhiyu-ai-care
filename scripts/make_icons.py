@@ -1,4 +1,4 @@
-"""生成智语 PWA 图标与浏览器 Favicon（护眼青蓝渐变圆角 + 白色对话气泡 + 声波三柱 + 暖杏守护点），纯标准库。
+"""生成智语 PWA 图标与浏览器 Favicon（科技蓝渐变圆角 + 白色对话气泡 + 声波三柱 + 翡翠绿守护点），纯标准库。
 
 用法：node scripts/py.mjs scripts/make_icons.py
 输出：apps/web/public/icons/icon-192.png / icon-512.png / apple-touch-icon.png + apps/web/app/icon.png
@@ -13,11 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "apps" / "web" / "public" / "icons"
 APP_ICON = ROOT / "apps" / "web" / "app" / "icon.png"
 
-C1 = (0x2E, 0x90, 0xB2)
-C2 = (0x16, 0x56, 0x6E)
-WAVE_DARK = (0x1D, 0x6F, 0x8A)
-WAVE_LIGHT = (0x2E, 0x90, 0xB2)
-APRICOT = (0xF3, 0xB2, 0x64)
+C1 = (0x0E, 0xA5, 0xE9)
+C2 = (0x15, 0x58, 0xC0)
+WAVE_DARK = (0x15, 0x58, 0xC0)
+WAVE_LIGHT = (0x0E, 0xA5, 0xE9)
+APRICOT = (0x34, 0xD3, 0x99)
 SS = 2
 
 

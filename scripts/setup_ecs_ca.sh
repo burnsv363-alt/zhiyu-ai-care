@@ -65,6 +65,12 @@ openssl x509 -req -in "$SSL_DIR/zhiyu.csr" \
 
 cat "$SSL_DIR/zhiyu_leaf.crt" "$SSL_DIR/zhiyu_ca.crt" > "$SSL_DIR/zhiyu.crt"
 
+if [[ -d /opt/zhiyu/certs ]]; then
+  cp "$SSL_DIR/zhiyu.crt" /opt/zhiyu/certs/server.crt
+  cp "$SSL_DIR/zhiyu.key" /opt/zhiyu/certs/server.key
+  chmod 600 /opt/zhiyu/certs/server.key
+fi
+
 echo "[3/4] 校验并平滑重载 Nginx..."
 nginx -t
 systemctl reload nginx
